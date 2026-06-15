@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roleplay 双组随机抽号器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    padding: 30px 20px;
+    color: #333;
+  }
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.8rem;
+    margin-bottom: 6px;
+    color: #1a1a2e;
+  }
+  .subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 24px;
+  }
+  .two-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 960px) {
+    .two-columns { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .panel-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: #1a1a2e;
+    text-align: center;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e8e8e8;
+  }
+  .panel-title.client { border-bottom-color: #3498db; }
+  .panel-title.ali { border-bottom-color: #e67e22; }
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .stat-chip {
+    background: #f7f8fa;
+    border-radius: 8px;
+    padding: 8px 14px;
+    text-align: center;
+    min-width: 72px;
+  }
+  .stat-chip .num {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #27ae60;
+  }
+  .stat-chip .label {
+    font-size: 0.72rem;
+    color: #888;
+  }
+  .section-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 14px 0 8px;
+    color: #444;
+  }
+  .members-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .member {
+    background: #f7f8fa;
+    border: 2px solid #e8e8e8;
+    border-radius: 8px;
+    padding: 7px 3px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+  .member:hover {
+    border-color: #bbb;
+    background: #eef0f3;
+  }
+  .member.drawn {
+    background: #d4f5d4;
+    border-color: #27ae60;
+    color: #1e8449;
+  }
+  .member.drawn-highlight {
+    background: #27ae60;
+    border-color: #27ae60;
+    color: #fff;
+    animation: pop 0.5s ease;
+  }
+  .member.flash {
+    background: #ffd6a5;
+    border-color: #f9a825;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.8); opacity: 0; }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .member .check {
+    position: absolute;
+    top: 1px;
+    right: 3px;
+    font-size: 0.65rem;
+    opacity: 0.7;
+  }
+  .btn {
+    display: inline-block;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: #27ae60;
+    color: #fff;
+  }
+  .btn-primary:hover { background: #219150; }
+  .btn-primary:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: #f0f2f5;
+    color: #333;
+    margin-left: 8px;
+  }
+  .btn-secondary:hover { background: #e2e5e9; }
+  .btn-small {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+  .btn-danger {
+    background: #ffeaea;
+    color: #c0392b;
+  }
+  .btn-danger:hover { background: #ffd5d5; }
+  .btn-area {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .result-list {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .batch {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    background: #f7f8fa;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .batch-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 60px;
+  }
+  .batch-index {
+    font-size: 0.75rem;
+    color: #888;
+    font-weight: 600;
+  }
+  .batch-time {
+    font-size: 0.7rem;
+    color: #aaa;
+  }
+  .batch-members {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .batch-tag {
+    background: #27ae60;
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .batch-del {
+    background: none;
+    border: none;
+    color: #bbb;
+    font-size: 1.1rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 2px 6px;
+  }
+  .batch-del:hover { color: #e74c3c; }
+  .hint {
+    font-size: 0.75rem;
+    color: #888;
+    text-align: center;
+    margin-top: 6px;
+  }
+  .empty-state {
+    text-align: center;
+    color: #aaa;
+    padding: 14px;
+    font-size: 0.82rem;
+  }
+  .global-actions {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .global-actions .btn {
+    margin: 0 6px;
+  }
+  .draw-config {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .draw-config label {
+    font-size: 0.85rem;
+    color: #555;
+  }
+  .draw-config input[type="number"] {
+    width: 52px;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  .collapse-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    cursor: pointer;
+    color: #555;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #f7f8fa;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    user-select: none;
+  }
+  .collapse-toggle:hover { background: #eef0f3; }
+  .collapse-toggle .arrow {
+    transition: transform 0.2s;
+    font-size: 0.75rem;
+  }
+  .collapse-toggle.open .arrow { transform: rotate(90deg); }
+  .collapse-body {
+    display: none;
+    margin-bottom: 10px;
+  }
+  .collapse-body.open { display: block; }
+  .name-list {
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    padding: 6px;
+    margin-bottom: 8px;
+  }
+  .name-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  .name-item:nth-child(odd) { background: #fafafa; }
+  .name-item .del-name {
+    background: none;
+    border: none;
+    color: #bbb;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .name-item .del-name:hover { color: #e74c3c; }
+  .add-name-row {
+    display: flex;
+    gap: 8px;
+  }
+  .add-name-row input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-family: inherit;
+  }
+  .manual-tip {
+    font-size: 0.72rem;
+    color: #27ae60;
+    text-align: center;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Roleplay 双组随机抽号器</h1>
+  <p class="subtitle">绿色为已抽中，点击成员卡片可手动标记/取消</p>
+
+  <div class="global-actions">
+    <button class="btn btn-primary" onclick="drawBoth()">两侧同时抽取</button>
+    <button class="btn btn-secondary" onclick="resetAll()">全部重置</button>
+  </div>
+
+  <div class="two-columns">
+    <!-- 左侧：客户侧 -->
+    <div class="panel">
+      <div class="panel-title client">客户侧人选</div>
+      <div class="stats-row">
+        <div class="stat-chip"><div class="num" id="c-remain">23</div><div class="label">剩余</div></div>
+        <div class="stat-chip"><div class="num" id="c-drawn">0</div><div class="label">已抽</div></div>
+        <div class="stat-chip"><div class="num" id="c-batch">0</div><div class="label">批次</div></div>
+      </div>
+
+      <div class="draw-config">
+        <label for="c-perDraw">每次抽</label>
+        <input type="number" id="c-perDraw" value="3" min="1">
+        <label>人</label>
+      </div>
+
+      <div class="btn-area">
+        <button class="btn btn-primary" id="c-drawBtn" onclick="drawSingle('client')">开始抽取</button>
+        <button class="btn btn-secondary" onclick="resetSide('client')">重置</button>
+      </div>
+
+      <div class="collapse-toggle" id="c-toggle" onclick="toggleCollapse('client')">
+        <span class="arrow">▶</span>
+        <span>成员管理</span>
+        <span id="c-nameCount" style="color:#888;font-weight:400;">(23人)</span>
+      </div>
+      <div class="collapse-body" id="c-collapse">
+        <div class="name-list" id="c-nameList"></div>
+        <div class="add-name-row">
+          <input type="text" id="c-newName" placeholder="输入新成员名字" onkeydown="if(event.key==='Enter') addName('client')">
+          <button class="btn btn-secondary btn-small" onclick="addName('client')">添加</button>
+        </div>
+      </div>
+
+      <div class="section-title">成员状态</div>
+      <div class="members-grid" id="c-grid"></div>
+      <div class="manual-tip">点击成员可手动标记已抽中（绿色）或取消</div>
+
+      <div class="section-title">抽取结果</div>
+      <div class="result-list" id="c-results"></div>
+    </div>
+
+    <!-- 右侧：Ali 侧销售 -->
+    <div class="panel">
+      <div class="panel-title ali">Ali 侧销售</div>
+      <div class="stats-row">
+        <div class="stat-chip"><div class="num" id="a-remain">23</div><div class="label">剩余</div></div>
+        <div class="stat-chip"><div class="num" id="a-drawn">0</div><div class="label">已抽</div></div>
+        <div class="stat-chip"><div class="num" id="a-batch">0</div><div class="label">批次</div></div>
+      </div>
+
+      <div class="draw-config">
+        <label for="a-perDraw">每次抽</label>
+        <input type="number" id="a-perDraw" value="3" min="1">
+        <label>人</label>
+      </div>
+
+      <div class="btn-area">
+        <button class="btn btn-primary" id="a-drawBtn" onclick="drawSingle('ali')">开始抽取</button>
+        <button class="btn btn-secondary" onclick="resetSide('ali')">重置</button>
+      </div>
+
+      <div class="collapse-toggle" id="a-toggle" onclick="toggleCollapse('ali')">
+        <span class="arrow">▶</span>
+        <span>成员管理</span>
+        <span id="a-nameCount" style="color:#888;font-weight:400;">(23人)</span>
+      </div>
+      <div class="collapse-body" id="a-collapse">
+        <div class="name-list" id="a-nameList"></div>
+        <div class="add-name-row">
+          <input type="text" id="a-newName" placeholder="输入新成员名字" onkeydown="if(event.key==='Enter') addName('ali')">
+          <button class="btn btn-secondary btn-small" onclick="addName('ali')">添加</button>
+        </div>
+      </div>
+
+      <div class="section-title">成员状态</div>
+      <div class="members-grid" id="a-grid"></div>
+      <div class="manual-tip">点击成员可手动标记已抽中（绿色）或取消</div>
+
+      <div class="section-title">抽取结果</div>
+      <div class="result-list" id="a-results"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const defaultNames = [
+    "曾千横","乔曼宁","赵春璐","胡心也","李嘉融","王瓅玮","林子杰","冯橙","黄昕宇","张双媛",
+    "张文晴","刘皓楠","徐露瑶","李壮壮","伍静雯","陈潆颐","陆思逸","王彦羚","陈思凡","许宜香",
+    "张宸浩","李淅澄","王淑宇","杜怡忻"
+  ];
+
+  const state = {
+    client: { names: [...defaultNames], drawn: new Set(), batches: [], isAnimating: false },
+    ali:    { names: [...defaultNames], drawn: new Set(), batches: [], isAnimating: false }
+  };
+
+  function toggleCollapse(side) {
+    const prefix = side === 'client' ? 'c' : 'a';
+    const body = document.getElementById(prefix + '-collapse');
+    const toggle = document.getElementById(prefix + '-toggle');
+    const isOpen = body.classList.toggle('open');
+    toggle.classList.toggle('open', isOpen);
+  }
+
+  function getPerDraw(side) {
+    const prefix = side === 'client' ? 'c' : 'a';
+    const val = parseInt(document.getElementById(prefix + '-perDraw').value, 10);
+    return isNaN(val) || val < 1 ? 1 : val;
+  }
+
+  function getRemaining(side) {
+    const s = state[side];
+    const rem = [];
+    for (let i = 0; i < s.names.length; i++) {
+      if (!s.drawn.has(i)) rem.push(i);
+    }
+    return rem;
+  }
+
+  function formatTime(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+
+  function renderNameList(side) {
+    const s = state[side];
+    const prefix = side === 'client' ? 'c' : 'a';
+    const container = document.getElementById(prefix + '-nameList');
+    container.innerHTML = '';
+    s.names.forEach((name, idx) => {
+      const row = document.createElement('div');
+      row.className = 'name-item';
+      const label = document.createElement('span');
+      label.textContent = name;
+      if (s.drawn.has(idx)) {
+        label.style.color = '#27ae60';
+        label.style.fontWeight = '600';
+      }
+      const delBtn = document.createElement('button');
+      delBtn.className = 'del-name';
+      delBtn.textContent = '\u2715';
+      delBtn.title = '删除此成员';
+      delBtn.onclick = () => deleteName(side, idx);
+      row.appendChild(label);
+      row.appendChild(delBtn);
+      container.appendChild(row);
+    });
+    document.getElementById(prefix + '-nameCount').textContent = '(' + s.names.length + '人)';
+  }
+
+  function renderGrid(side) {
+    const s = state[side];
+    const grid = document.getElementById((side === 'client' ? 'c' : 'a') + '-grid');
+    grid.innerHTML = '';
+    s.names.forEach((name, idx) => {
+      const el = document.createElement('div');
+      const isDrawn = s.drawn.has(idx);
+      el.className = 'member' + (isDrawn ? ' drawn' : '');
+      el.textContent = name;
+      el.id = (side === 'client' ? 'c' : 'a') + '-m-' + idx;
+      if (isDrawn) {
+        const check = document.createElement('span');
+        check.className = 'check';
+        check.textContent = '\u2713';
+        el.appendChild(check);
+      }
+      el.onclick = () => toggleManual(side, idx);
+      grid.appendChild(el);
+    });
+  }
+
+  function updateStats(side) {
+    const s = state[side];
+    const prefix = side === 'client' ? 'c' : 'a';
+    const total = s.names.length;
+    document.getElementById(prefix + '-remain').textContent = total - s.drawn.size;
+    document.getElementById(prefix + '-drawn').textContent = s.drawn.size;
+    document.getElementById(prefix + '-batch').textContent = s.batches.length;
+    const btn = document.getElementById(prefix + '-drawBtn');
+    const per = getPerDraw(side);
+    const rem = total - s.drawn.size;
+    btn.disabled = s.isAnimating || rem < per;
+    btn.textContent = rem < per ? '人数不足' : '开始抽取';
+  }
+
+  function renderResults(side) {
+    const s = state[side];
+    const container = document.getElementById((side === 'client' ? 'c' : 'a') + '-results');
+    if (s.batches.length === 0) {
+      container.innerHTML = '<div class="empty-state">暂无抽取结果</div>';
+      return;
+    }
+    container.innerHTML = '';
+    s.batches.forEach((batch, bi) => {
+      const row = document.createElement('div');
+      row.className = 'batch';
+      const meta = document.createElement('div');
+      meta.className = 'batch-meta';
+      const idx = document.createElement('div');
+      idx.className = 'batch-index';
+      idx.textContent = '第' + (bi + 1) + '批';
+      const time = document.createElement('div');
+      time.className = 'batch-time';
+      time.textContent = batch.time || '';
+      meta.appendChild(idx);
+      meta.appendChild(time);
+      const tags = document.createElement('div');
+      tags.className = 'batch-members';
+      batch.indices.forEach(i => {
+        const tag = document.createElement('span');
+        tag.className = 'batch-tag';
+        tag.textContent = s.names[i];
+        tags.appendChild(tag);
+      });
+      const delBtn = document.createElement('button');
+      delBtn.className = 'batch-del';
+      delBtn.textContent = '\u2715';
+      delBtn.title = '删除此批次';
+      delBtn.onclick = () => removeBatch(side, bi);
+      row.appendChild(meta);
+      row.appendChild(tags);
+      row.appendChild(delBtn);
+      container.appendChild(row);
+    });
+  }
+
+  function toggleManual(side, idx) {
+    const s = state[side];
+    if (s.drawn.has(idx)) {
+      s.drawn.delete(idx);
+      s.batches = s.batches.filter(b => !b.indices.includes(idx));
+    } else {
+      s.drawn.add(idx);
+    }
+    renderGrid(side);
+    renderNameList(side);
+    renderResults(side);
+    updateStats(side);
+  }
+
+  function removeBatch(side, batchIndex) {
+    const s = state[side];
+    const batch = s.batches[batchIndex];
+    if (!batch) return;
+    batch.indices.forEach(idx => s.drawn.delete(idx));
+    s.batches.splice(batchIndex, 1);
+    renderGrid(side);
+    renderNameList(side);
+    renderResults(side);
+    updateStats(side);
+  }
+
+  function addName(side) {
+    const prefix = side === 'client' ? 'c' : 'a';
+    const input = document.getElementById(prefix + '-newName');
+    const name = input.value.trim();
+    if (!name) return;
+    state[side].names.push(name);
+    input.value = '';
+    renderGrid(side);
+    renderNameList(side);
+    updateStats(side);
+  }
+
+  function deleteName(side, idx) {
+    const s = state[side];
+    s.names.splice(idx, 1);
+    const newDrawn = new Set();
+    s.drawn.forEach(oldIdx => {
+      if (oldIdx < idx) newDrawn.add(oldIdx);
+      else if (oldIdx > idx) newDrawn.add(oldIdx - 1);
+    });
+    s.drawn = newDrawn;
+    const newBatches = [];
+    s.batches.forEach(batch => {
+      const newIndices = [];
+      batch.indices.forEach(oldIdx => {
+        if (oldIdx < idx) newIndices.push(oldIdx);
+        else if (oldIdx > idx) newIndices.push(oldIdx - 1);
+      });
+      if (newIndices.length > 0) newBatches.push({ ...batch, indices: newIndices });
+    });
+    s.batches = newBatches;
+    renderGrid(side);
+    renderNameList(side);
+    renderResults(side);
+    updateStats(side);
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function drawSingle(side) {
+    const s = state[side];
+    if (s.isAnimating) return;
+    const per = getPerDraw(side);
+    const remaining = getRemaining(side);
+    if (remaining.length < per) return;
+
+    s.isAnimating = true;
+    updateStats(side);
+
+    const prefix = side === 'client' ? 'c' : 'a';
+    const shuffled = remaining.slice().sort(() => Math.random() - 0.5);
+    const picked = shuffled.slice(0, per);
+
+    const candidates = remaining.slice().sort(() => Math.random() - 0.5);
+    const highlightCount = Math.min(20, candidates.length);
+    for (let k = 0; k < highlightCount; k++) {
+      const idx = candidates[k];
+      const el = document.getElementById(prefix + '-m-' + idx);
+      if (el) el.classList.add('flash');
+      await sleep(50);
+      if (el) el.classList.remove('flash');
+    }
+
+    for (const idx of picked) {
+      s.drawn.add(idx);
+      const el = document.getElementById(prefix + '-m-' + idx);
+      if (el) {
+        el.classList.add('drawn-highlight');
+        await sleep(180);
+        el.classList.remove('drawn-highlight');
+        el.classList.add('drawn');
+        if (!el.querySelector('.check')) {
+          const check = document.createElement('span');
+          check.className = 'check';
+          check.textContent = '\u2713';
+          el.appendChild(check);
+        }
+      }
+    }
+
+    s.batches.push({ indices: picked, time: formatTime(new Date()) });
+    renderResults(side);
+    renderNameList(side);
+    s.isAnimating = false;
+    updateStats(side);
+  }
+
+  async function drawBoth() {
+    const sides = ['client', 'ali'];
+    for (const side of sides) {
+      if (state[side].isAnimating) return;
+    }
+    await Promise.all([
+      drawSingle('client'),
+      drawSingle('ali')
+    ]);
+  }
+
+  function resetSide(side) {
+    const s = state[side];
+    if (s.isAnimating) return;
+    if (!confirm('确定要重置「' + (side === 'client' ? '客户侧' : 'Ali 侧') + '」吗？所有抽取记录将被清空。')) return;
+    s.drawn.clear();
+    s.batches = [];
+    renderGrid(side);
+    renderNameList(side);
+    renderResults(side);
+    updateStats(side);
+  }
+
+  function resetAll() {
+    if (state.client.isAnimating || state.ali.isAnimating) return;
+    if (!confirm('确定要全部重置吗？两侧的所有抽取记录将被清空。')) return;
+    ['client', 'ali'].forEach(side => {
+      state[side].drawn.clear();
+      state[side].batches = [];
+      renderGrid(side);
+      renderNameList(side);
+      renderResults(side);
+      updateStats(side);
+    });
+  }
+
+  // 初始化
+  ['client', 'ali'].forEach(side => {
+    renderGrid(side);
+    renderNameList(side);
+    renderResults(side);
+    updateStats(side);
+  });
+</script>
+</body>
+</html>
